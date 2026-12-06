@@ -57,8 +57,8 @@ jobs:
             DRY_RUN="false"
 
             # Ensure the tagged commit has been merged into origin/main
-            git fetch origin main --depth=0
-            if ! git merge-base --is-ancestor HEAD origin/main; then
+            git fetch origin main
+            if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
               echo "::error::Tag ${TAG} must point to a commit already merged into main."
               exit 1
             fi
