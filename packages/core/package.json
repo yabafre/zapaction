@@ -1,6 +1,6 @@
 {
   "name": "@zapaction/core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Type-safe Server Action contracts and cache primitives for Next.js 15+",
   "license": "MIT",
   "type": "module",

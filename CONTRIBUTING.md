@@ -138,3 +138,36 @@ pnpm --filter @zapaction/query build
   - Clear steps to reproduce (ideally a minimal reproduction repository or snippet).
   - Expected behavior vs. actual behavior, including full error messages or stack traces.
 - **Feature requests** should describe the use case, the problem it solves, and a sketch of the proposed API if applicable.
+
+---
+
+## Releasing & Publishing
+
+Releases are automated via `.github/workflows/release.yml` and publish `@zapaction/core`, `@zapaction/react`, and `@zapaction/query` to npm in dependency order, then create a GitHub Release from `CHANGELOG.md`.
+
+### Option 1: Push a version tag on `main`
+
+1. Update `CHANGELOG.md` and sync package versions on `main`:
+
+   ```bash
+   pnpm release:version 0.3.1
+   git commit -am "chore(release): v0.3.1"
+   git push origin main
+   ```
+
+2. Create and push the matching tag:
+
+   ```bash
+   git tag -a v0.3.1 -m "Release v0.3.1"
+   git push origin v0.3.1
+   ```
+
+The `Release` workflow verifies the tagged commit is merged into `main`, runs `build`, `typecheck`, and `test:coverage`, publishes all three packages to npm, and creates the GitHub Release.
+
+### Option 2: Trigger manually from GitHub Actions (`workflow_dispatch`)
+
+1. Open **Actions → Release → Run workflow** on the `main` branch.
+2. Enter the target SemVer version (e.g. `0.3.1` or `1.0.0-beta.1`) and optionally enable `dry_run`.
+3. The workflow syncs all `package.json` versions, runs full verification, commits and tags `v<version>` on `main`, publishes to npm, and creates the GitHub Release.
+
+> **Authentication:** Configure either an `NPM_TOKEN` repository secret (with publish access to `@zapaction/*`) or npm Trusted Publishing (OIDC) for `yabafre/zapaction` / `release.yml`.

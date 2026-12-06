@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1] - 2026-12-06
+
+### Added
+- Enforced public test coverage `>= 80%` across `@zapaction/core`, `@zapaction/react`, and `@zapaction/query` via `@vitest/coverage-v8` (`pnpm test:coverage`), with edge-case suites covering lifecycle hook timeouts, malformed payloads, concurrent tag revalidation, `setActionContext` concurrency isolation, and async hook errors (#5).
+- Added community governance and security files: MIT `LICENSE` (#9), `CONTRIBUTING.md` with issue/PR triage SLA (#8), `SUPPORT.md` publishing the 24-month minimum LTS commitment for `1.x` (#10), `SECURITY.md`, and `.github/dependabot.yml` (#11).
+- Added automated tag-driven and manual GitHub Actions release workflow (`.github/workflows/release.yml`) with `scripts/sync-version.mjs` to publish `@zapaction/core`, `@zapaction/react`, and `@zapaction/query` to npm and create GitHub Releases.
+
+### Changed
+- Migrated package builds from `tsup` to `tsdown` (`^0.23.8`) for native TypeScript 7 (`^7.0.2`) compatibility (#36).
+- Upgraded monorepo and CI dependencies: `next` `^16.5.0`, `vitest` `^5.1.2`, `@vitest/coverage-v8` `^5.1.2`, `vite` `^8.4.1`, `@types/node` `^26.6.11`, `@types/react` `^19.3.3`, and GitHub Actions workflow versions (#33, #34, #35).
+
 ## [0.3.0] - 2026-11-24
 
 ### Added

@@ -1,0 +1,186 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g. 0.3.1 or 1.0.0)"
+        required: true
+        type: string
+      dry_run:
+        description: "Run build, tests, and npm publish --dry-run without publishing"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    name: Verify & Publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version and validate main branch
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            if [[ "${{ github.ref }}" != "refs/heads/main" ]]; then
+              echo "::error::Manual releases must be triggered from the main branch."
+              exit 1
+            fi
+            RAW_VERSION="${{ inputs.version }}"
+            VERSION="${RAW_VERSION#v}"
+            TAG="v${VERSION}"
+            DRY_RUN="${{ inputs.dry_run }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            DRY_RUN="false"
+
+            # Ensure the tagged commit has been merged into origin/main
+            git fetch origin main --depth=0
+            if ! git merge-base --is-ancestor HEAD origin/main; then
+              echo "::error::Tag ${TAG} must point to a commit already merged into main."
+              exit 1
+            fi
+          fi
+
+          if ! [[ "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid SemVer version: ${VERSION}"
+            exit 1
+          fi
+
+          NPM_TAG="latest"
+          if [[ "${VERSION}" == *-* ]]; then
+            NPM_TAG="next"
+          fi
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "npm_tag=${NPM_TAG}" >> "$GITHUB_OUTPUT"
+          echo "dry_run=${DRY_RUN}" >> "$GITHUB_OUTPUT"
+          echo "Releasing ZapAction ${VERSION} (tag: ${TAG}, npm dist-tag: ${NPM_TAG}, dry_run: ${DRY_RUN})"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync package versions to ${{ steps.meta.outputs.version }}
+        run: node scripts/sync-version.mjs "${{ steps.meta.outputs.version }}"
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Test with coverage
+        run: pnpm run test:coverage
+
+      - name: Commit & tag version on main (workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch' && steps.meta.outputs.dry_run != 'true'
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+
+          if git rev-parse "${TAG}" >/dev/null 2>&1; then
+            echo "::error::Tag ${TAG} already exists."
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --quiet; then
+            git add package.json packages/core/package.json packages/react/package.json packages/query/package.json
+            git commit -m "chore(release): ${TAG}"
+            git push origin HEAD:main
+          fi
+
+          git tag -a "${TAG}" -m "Release ${TAG}"
+          git push origin "${TAG}"
+
+      - name: Publish packages to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          EXTRA_FLAGS=""
+          if [[ "${{ steps.meta.outputs.dry_run }}" == "true" ]]; then
+            EXTRA_FLAGS="--dry-run"
+          fi
+
+          # Publish in dependency order: core first, then react and query
+          for pkg in packages/core packages/react packages/query; do
+            echo "Publishing ${pkg} (dist-tag: ${{ steps.meta.outputs.npm_tag }})..."
+            pnpm --dir "${pkg}" publish \
+              --access public \
+              --tag "${{ steps.meta.outputs.npm_tag }}" \
+              --no-git-checks \
+              ${EXTRA_FLAGS}
+          done
+
+      - name: Create GitHub Release
+        if: steps.meta.outputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "GitHub Release ${TAG} already exists, skipping."
+            exit 0
+          fi
+
+          NOTES_FILE="$(mktemp)"
+          awk -v ver="${VERSION}" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > "${NOTES_FILE}"
+
+          PRERELEASE_FLAG=""
+          if [[ "${VERSION}" == *-* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+
+          if [[ -s "${NOTES_FILE}" ]]; then
+            gh release create "${TAG}" \
+              --title "${TAG}" \
+              --notes-file "${NOTES_FILE}" \
+              ${PRERELEASE_FLAG}
+          else
+            gh release create "${TAG}" \
+              --title "${TAG}" \
+              --generate-notes \
+              ${PRERELEASE_FLAG}
+          fi

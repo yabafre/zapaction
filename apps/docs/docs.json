@@ -70,6 +70,14 @@
           {
             "label": "CI Workflow",
             "href": "https://github.com/yabafre/zapaction/actions/workflows/ci.yml"
+          },
+          {
+            "label": "Support & LTS",
+            "href": "https://github.com/yabafre/zapaction/blob/main/SUPPORT.md"
+          },
+          {
+            "label": "Security",
+            "href": "https://github.com/yabafre/zapaction/blob/main/SECURITY.md"
           }
         ]
       }

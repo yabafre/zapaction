@@ -1,5 +1,8 @@
 # ZapAction
 
+[![CI](https://github.com/yabafre/zapaction/actions/workflows/ci.yml/badge.svg)](https://github.com/yabafre/zapaction/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 Keep Next.js Server Actions and React Query in sync.
 
 ## Compatibility
@@ -86,4 +89,13 @@ pnpm run dev:all
 pnpm run build
 pnpm run typecheck
 pnpm run test
+pnpm run test:coverage
 ```
+
+## Releases, Support & Governance
+
+- [Changelog](./CHANGELOG.md) — version history and release notes
+- [Contributing & Triage SLA](./CONTRIBUTING.md) — local setup, PR guidelines, and release workflow
+- [Support & 1.x LTS Policy](./SUPPORT.md) — 24-month minimum LTS commitment for `1.x`
+- [Security Policy](./SECURITY.md) — private vulnerability reporting via GitHub Security Advisories
+- [License](./LICENSE) — MIT
