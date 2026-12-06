@@ -32,7 +32,7 @@
   },
   "homepage": "https://github.com/yabafre/zapaction/tree/main/packages/react#readme",
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts",
+    "build": "tsdown src/index.ts --format esm,cjs --dts --no-fixed-extension",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
