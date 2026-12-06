@@ -115,4 +115,37 @@ describe("revalidateTags & updateTags", () => {
       "updateTags must be called on the server.",
     );
   });
+
+  it("handles concurrent revalidation calls with overlapping tags cleanly", async () => {
+    const revalidated: string[] = [];
+    const updated: string[] = [];
+
+    function mockRevalidateTag(tag: string, _profile: unknown) {
+      revalidated.push(tag);
+    }
+    function mockUpdateTag(tag: string) {
+      updated.push(tag);
+    }
+
+    vi.doMock("next/cache", () => ({
+      revalidateTag: mockRevalidateTag,
+      updateTag: mockUpdateTag,
+    }));
+
+    await Promise.all([
+      revalidateTags(["users", "todos", "users"]),
+      revalidateTags(["todos", "projects"]),
+      updateTags(["users", "billing"]),
+    ]);
+
+    expect(revalidated.sort()).toEqual(["projects", "todos", "todos", "users"]);
+    expect(updated.sort()).toEqual(["billing", "users"]);
+  });
+
+  it("no-ops cleanly when next/cache has neither updateTag nor revalidateTag", async () => {
+    vi.doMock("next/cache", () => ({}));
+
+    await expect(revalidateTags(["users"])).resolves.toBeUndefined();
+    await expect(updateTags(["users"])).resolves.toBeUndefined();
+  });
 });

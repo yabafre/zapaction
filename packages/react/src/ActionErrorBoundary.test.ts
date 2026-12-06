@@ -85,4 +85,29 @@ describe("ActionErrorBoundary", () => {
     expect(fallbackFn).toHaveBeenCalledTimes(1);
     expect(fallbackFn).toHaveBeenCalledWith({ error, reset: resetFn });
   });
+
+  it("constructs with clean initial state, renders children normally, and resets via instance arrow method", () => {
+    const child = "healthy-child";
+    const instance = new ActionErrorBoundary({
+      children: child,
+      fallback: "static-fallback",
+    });
+
+    expect(instance.state).toEqual({ hasError: false, error: undefined });
+    expect(instance.render()).toBe(child);
+
+    // componentDidCatch without onError is a safe no-op
+    expect(() => instance.componentDidCatch(new Error("ignored"))).not.toThrow();
+
+    // Render static fallback node when hasError is true
+    instance.state = { hasError: true, error: new Error("boom") };
+    const fallbackElement = instance.render() as { props?: { children?: unknown } };
+    expect(fallbackElement?.props?.children).toBe("static-fallback");
+
+    // Instance arrow reset calls setState to clear error
+    const setStateSpy = vi.fn();
+    instance.setState = setStateSpy;
+    instance.reset();
+    expect(setStateSpy).toHaveBeenCalledWith({ hasError: false, error: undefined });
+  });
 });
