@@ -139,9 +139,9 @@ jobs:
           fi
 
           # Publish in dependency order: core first, then react and query
-          for pkg in packages/core packages/react packages/query; do
+          for pkg in @zapaction/core @zapaction/react @zapaction/query; do
             echo "Publishing ${pkg} (dist-tag: ${{ steps.meta.outputs.npm_tag }})..."
-            pnpm --dir "${pkg}" publish \
+            pnpm --filter "${pkg}" publish \
               --access public \
               --tag "${{ steps.meta.outputs.npm_tag }}" \
               --no-git-checks \
