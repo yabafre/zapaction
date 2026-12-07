@@ -10,6 +10,6 @@
     "typecheck": "echo 'Mintlify docs: no TypeScript typecheck required'"
   },
   "devDependencies": {
-    "mint": "^4.3.125"
+    "mint": "^4.3.135"
   }
 }
